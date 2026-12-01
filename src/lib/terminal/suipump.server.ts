@@ -61,6 +61,10 @@ export interface SuipumpSummary {
   trades: number | null;
   /** 0–1 progress towards graduation; null when the numbers are not published. */
   progress: number | null;
+  /** USD price published for quote-lineage curves (stats is null there). */
+  priceUsd: number | null;
+  /** Quote asset symbol when the curve is not quoted in SUI. */
+  quoteSymbol: string | null;
 }
 
 function toNumber(value: unknown): number | null {
@@ -72,11 +76,19 @@ export function summarizeSuipumpToken(row: RawToken): SuipumpSummary {
   const stats = (row.stats ?? {}) as Record<string, unknown>;
   const reserve = toNumber(stats["reserve_sui"]);
   const threshold = toNumber(stats["grad_threshold_sui"]);
+  const top = row as unknown as Record<string, unknown>;
+  const topProgress = toNumber(top["progress"]);
   const progress = row.graduated
     ? 1
     : reserve !== null && threshold !== null && threshold > 0
       ? Math.min(1, reserve / threshold)
-      : null;
+      : topProgress !== null
+        ? Math.max(0, Math.min(1, topProgress))
+        : null;
+  const priceQ = toNumber(top["priceQ"]);
+  const qInSui = toNumber(top["qInSui"]);
+  const quotePriceSui = priceQ !== null && qInSui !== null ? priceQ * qInSui : null;
+  const quoteSym = typeof top["quoteSymbol"] === "string" ? (top["quoteSymbol"] as string) : null;
 
   return {
     curveId: row.curveId,
@@ -88,10 +100,12 @@ export function summarizeSuipumpToken(row: RawToken): SuipumpSummary {
     graduated: Boolean(row.graduated),
     // graduated flips before the pool id is written — say "pending", never show a broken link.
     poolState: !row.graduated ? "curve" : row.poolId ? "live" : "pending",
-    priceSui: toNumber(stats["live_price_sui"]) ?? toNumber(stats["last_price"]),
-    volumeSui: toNumber(stats["volume_sui"]),
-    trades: toNumber(stats["trades"]),
+    priceSui: toNumber(stats["live_price_sui"]) ?? toNumber(stats["last_price"]) ?? quotePriceSui,
+    volumeSui: toNumber(stats["volume_sui"]) ?? toNumber(top["volumeSui"]),
+    trades: toNumber(stats["trades"]) ?? toNumber(top["trades"]),
     progress,
+    priceUsd: toNumber(top["priceUsd"]),
+    quoteSymbol: quoteSym ?? (row.stats == null && priceQ !== null ? "ONE" : null),
   };
 }
 

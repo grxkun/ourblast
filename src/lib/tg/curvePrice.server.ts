@@ -55,7 +55,7 @@ async function suipumpCurve(coinType: string): Promise<CurveState | null> {
   const row = rows.find((r) => r.tokenType === coinType);
   if (!row) return null;
   const s = summarizeSuipumpToken(row);
-  return { factory: "Suipump", reserveSui: row.stats?.["reserve_sui"] != null ? Number(row.stats["reserve_sui"]) : null, priceSui: s.graduated ? null : s.priceSui, progress: s.progress, live: !s.graduated, creator: row.creator || null, totalSupply: null };
+  return { factory: "Suipump", reserveSui: row.stats?.["reserve_sui"] != null ? Number(row.stats["reserve_sui"]) : null, priceSui: s.graduated ? null : s.priceSui, priceUsd: s.graduated ? null : s.priceUsd, progress: s.progress, live: !s.graduated, creator: row.creator || null, totalSupply: null };
 }
 
 const PERPS_POOL = "0x97fea95545c04dc73f8174c6195013b100a26e3fa978e7cf8b100a51dfaf8354::pool::Pool";
