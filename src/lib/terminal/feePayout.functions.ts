@@ -87,7 +87,8 @@ export const createFeeClaimLink = createServerFn({ method: "POST" })
 
 /** Public read of a claim link so the recipient can open it without an account. */
 export const getFeeClaim = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ token: z.string().min(8).max(64) }).parse(input))
+  // The unguessable 48-hex link token is the bearer secret; anything else is refused.
+  .inputValidator((input: unknown) => z.object({ token: z.string().regex(/^[0-9a-f]{48}$/) }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin

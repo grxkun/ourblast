@@ -142,7 +142,7 @@ export function Terminal({ tryCommand }: { tryCommand?: { command: string; nonce
     queryClient.setQueryData<TerminalEntry[]>(["terminal-history", userId], (old) => [...(old ?? []), entry]);
     const launch = entry.result.launch ? { ...entry.result.launch, image: null, imageName: undefined } : undefined;
     const result = { ...(entry.result.data ? { data: entry.result.data } : {}), ...(launch ? { launch } : {}) };
-    void supabase.from("terminal_history").insert({ id: entry.id, user_id: userId, command: entry.command, intent: entry.intent, response: entry.result.message, status: entry.result.status, result: result as Json })
+    void supabase.from("terminal_history").insert({ id: entry.id, user_id: userId, command: entry.command, intent: entry.intent, response: entry.result.message, status: entry.result.status, result: result as NonNullable<Json> })
       .then(({ error }) => { if (error) toast.error("Terminal history was not saved", { description: error.message }); });
   }, [queryClient, userId]);
 
@@ -271,7 +271,7 @@ export function Terminal({ tryCommand }: { tryCommand?: { command: string; nonce
       }
       let response = await runTerminalAgent(clean, context);
       // Anything the rules cannot read gets rewritten into a canonical command and re-parsed.
-      if (response.intent.name === "unknown") {
+      if (userId && response.intent.name === "unknown") {
         const { command: rewritten } = await interpret({ data: { text: clean } });
         if (rewritten) {
           const retry = await runTerminalAgent(rewritten, context);
@@ -279,7 +279,7 @@ export function Terminal({ tryCommand }: { tryCommand?: { command: string; nonce
         }
       }
       // Still not a command? Chat back in character instead of the dead-end fallback line.
-      if (response.intent.name === "unknown") {
+      if (userId && response.intent.name === "unknown") {
         const { reply } = await chat({ data: { text: clean } });
         if (reply) response = { ...response, command: clean, result: { tool: "unknown", status: "READY", message: reply } };
       }

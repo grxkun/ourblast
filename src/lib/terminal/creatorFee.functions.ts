@@ -219,6 +219,7 @@ export const recallCreatorFeeDesignation = createServerFn({ method: "POST" })
         .update({ status: "revoked" })
         .eq("launch_symbol", symbol)
         .ilike("x_username", row.recipient_x_handle)
+        .eq("created_by", context.userId)
         .eq("status", "pending");
     }
 

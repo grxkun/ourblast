@@ -49,6 +49,22 @@ export const submitScore = createServerFn({ method: "POST" })
       .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
     if ((recent ?? 0) >= 30) throw new Error("Take a breather — too many runs this hour.");
 
+    // Server-timed check: the run can't be longer than the time since the paid
+    // ticket was recorded, and clicks are capped at a human rate for that time.
+    const { data: ticket } = await supabaseAdmin
+      .from("sui_payments")
+      .select("created_at")
+      .eq("id", data.paymentId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!ticket?.created_at) throw new Error("No verified payment for this action. Pay again to continue.");
+    const serverElapsedMs = Date.now() - new Date(ticket.created_at as string).getTime();
+    if (serverElapsedMs < data.durationMs) throw new Error("Run rejected: finished faster than the clock allows.");
+    const MAX_CLICKS_PER_SECOND = 12;
+    if (data.clicks > Math.floor((data.durationMs / 1000) * MAX_CLICKS_PER_SECOND)) {
+      throw new Error("Run rejected: click rate is not humanly possible.");
+    }
+
     // The paid entry ticket is verified and spent here — one run per payment.
     const paymentId = await consumePayment(supabaseAdmin, data.paymentId, userId, "game");
     const seasonId = await currentSeasonId(supabaseAdmin);

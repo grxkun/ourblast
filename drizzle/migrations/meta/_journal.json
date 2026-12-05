@@ -253,6 +253,13 @@
       "when": 1795483567242,
       "tag": "0035_notifier_trend_baselines",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796462393449,
+      "tag": "0036_lock_builders_insert_and_role_checks",
+      "breakpoints": true
     }
   ]
 }
